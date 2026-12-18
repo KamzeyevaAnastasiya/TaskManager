@@ -1,23 +1,43 @@
 TaskManager
 
-React + TypeScript + Vite
+A task management application built with React, TypeScript, Redux Toolkit, RTK Query and Material UI.
 
-This template provides a minimal setup to get React working in Vite.
+Features
 
-Getting Started
+- User authentication
+- Create, edit and delete tasks
+- Manage task statuses
+- Filter tasks
+- Drag and drop task reordering
+- Optimistic updates with RTK Query
+- Form validation with React Hook Form and Zod
 
-1. Install dependencies:
+Tech Stack
 
-```bash
-pnpm i
-```
+- React
+- TypeScript
+- Redux Toolkit / RTK Query
+- React Router
+- Axios
+- Material UI
+- Emotion
+- React Hook Form
+- Zod
+- dnd-kit
+- Vite
+- Vitest
+- Prettier
 
-2. Start app:
+Setup
 
-```bash
+Install dependencies:
+
+pnpm install
+
+Run the project:
+
 pnpm dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Build:
 
-Happy hacking 🚀
+pnpm build
