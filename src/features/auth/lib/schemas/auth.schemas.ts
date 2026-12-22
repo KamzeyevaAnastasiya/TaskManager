@@ -1,30 +1,21 @@
-import { baseResponseSchema } from '@/common/schemas'
-import { z } from 'zod'
+import {z} from 'zod'
 
 export const loginInputsSchema = z.object({
-  email: z.email({ error: 'Incorrect email address' }),
-  password: z
-    .string()
-    .min(1, { error: 'Password is required' })
-    .min(3, { error: 'Password must be at least 3 characters long' }),
-  rememberMe: z.boolean().optional(),
-  captcha: z.string().optional(),
+    login: z.string().min(1, {error: 'Login is required'}),
+    password: z
+        .string()
+        .min(1, {error: 'Password is required'})
+        .min(3, {error: 'Password must be at least 3 characters long'}),
+    rememberMe: z.boolean().optional(),
 })
 
-export const loginSchema = z.object({
-  userId: z.number(),
-  token: z.string(),
+export const loginResponseSchema = z.object({
+    accessToken: z.string(),
+    refreshToken: z.string(),
 })
 
-export const loginResponseSchema = baseResponseSchema(loginSchema)
-
-export const meSchema = z.object({
-  id: z.number(),
-  email: z.string(),
-  login: z.string(),
+export const meResponseSchema = z.object({
+    userId: z.string(),
+    login: z.string(),
 })
 
-export const meResponseSchema = baseResponseSchema(meSchema)
-export const captchaSchema = z.object({
-  url: z.string(),
-})
