@@ -5,6 +5,7 @@ export const domainTaskSchema = z.object({
     id: z.string(),
     todolistId: z.string(),
     title: z.string(),
+    description: z.string().nullish(),
     status: z.enum(TaskStatus),
     priority: z.enum(TaskPriority),
     startDate: z.iso.datetime().nullable(),

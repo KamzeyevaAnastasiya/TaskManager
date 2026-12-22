@@ -110,13 +110,52 @@ export const tasksApi = baseApi.injectEndpoints({
             }),
             reorderTask: build.mutation<
                 void,
-                { todolistId: string; taskId: string; putAfterItemId: string | null }
+                { todolistId: string; taskId: string; putAfterItemId: string | null; pageNumber: number }
             >({
                 query: ({todolistId, taskId, putAfterItemId}) => ({
                     method: 'PUT',
                     url: `/boards/${todolistId}/tasks/${taskId}/reorder`,
                     body: {putAfterItemId},
                 }),
+                async onQueryStarted(
+                    {todolistId, taskId, putAfterItemId, pageNumber},
+                    {dispatch, queryFulfilled},
+                ) {
+
+                    const patchResult = dispatch(
+                        tasksApi.util.updateQueryData(
+                            'getTasks',
+                            {
+                                todolistId,
+                                params: {pageNumber},
+                            },
+                            (state) => {
+                                const oldIndex = state.items.findIndex(
+                                    (task) => task.id === taskId,
+                                )
+                                if (oldIndex === -1) return
+                                const [movedTask] = state.items.splice(oldIndex, 1)
+                                if (!putAfterItemId) {
+                                    state.items.unshift(movedTask)
+                                    return
+                                }
+                                const afterIndex = state.items.findIndex(
+                                    (task) => task.id === putAfterItemId,
+                                )
+                                if (afterIndex === -1) {
+                                    state.items.splice(oldIndex, 0, movedTask)
+                                    return
+                                }
+                                state.items.splice(afterIndex + 1, 0, movedTask)
+                            },
+                        ),
+                    )
+                    try {
+                        await queryFulfilled
+                    } catch {
+                        patchResult.undo()
+                    }
+                },
                 invalidatesTags: (_res, _err, {todolistId}) => [{type: 'Task', id: todolistId}],
             }),
         }
