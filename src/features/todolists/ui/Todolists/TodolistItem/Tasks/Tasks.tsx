@@ -35,7 +35,7 @@ export const Tasks = ({ todolist }: Props) => {
 
   const [page, setPage] = useState(1)
 
-  const { data, isLoading } = useGetTasksQuery({ todolistId: id, params: { page } })
+  const { data, isLoading } = useGetTasksQuery({ todolistId: id, params: { pageNumber: page } })
   const [reorderTasks] = useReorderTaskMutation()
 
   let filteredTasks = data?.items
