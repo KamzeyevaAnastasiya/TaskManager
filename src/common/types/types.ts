@@ -1,6 +1,11 @@
-import { defaultBaseResponseSchema } from '@/common/schemas'
-import { z } from 'zod'
+export type BaseResponse<T> = {
+    data: T
+}
 
-export type DefaultBaseResponse = z.infer<typeof defaultBaseResponseSchema>
+export type ApiResource<A, R extends object = {}> = {
+    id: string
+    type: string
+    attributes: A
+} & R
 
 export type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed'

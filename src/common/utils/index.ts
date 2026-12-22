@@ -1,3 +1,4 @@
 export { createAppSlice } from './createAppSlice'
-export { isErrorWithMessage } from './isErrorWithMessage'
+export { isErrorWithDetail } from './isErrorWithDetail'
 export { handleError } from './handleError'
+export { withZodCatch } from './withZodCatch'
