@@ -10,7 +10,7 @@ import {isSortable, useSortable} from '@dnd-kit/react/sortable'
 import Box from '@mui/material/Box'
 import List from '@mui/material/List'
 import {TaskItem} from '@/features/todolists/ui/Todolists/TodolistItem/Tasks/Task/TaskItem.tsx'
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 import styles from './Tasks.module.css'
 
 type Props = {
@@ -35,16 +35,26 @@ export const Tasks = ({todolist}: Props) => {
 
     const [page, setPage] = useState(1)
 
-    const {data, isLoading} = useGetTasksQuery({todolistId: id, params: {pageNumber: page}})
+    const {data, isLoading} = useGetTasksQuery({todolistId: id, params: {pageNumber: 1}})
+
     const [reorderTasks] = useReorderTaskMutation()
 
-    let filteredTasks = data?.items
-    if (filter === 'Active') {
-        filteredTasks = filteredTasks?.filter((task) => task.status === TaskStatus.New)
-    }
-    if (filter === 'Completed') {
-        filteredTasks = filteredTasks?.filter((task) => task.status === TaskStatus.Completed)
-    }
+    const allTasks = data?.items ?? []
+    let filteredTasks = allTasks.filter(task => {
+        if (filter === 'Active') {
+            return task.status === TaskStatus.New
+        }
+        if (filter === 'Completed') {
+            return task.status === TaskStatus.Completed
+        }
+        return true
+    })
+
+    const visibleTasks = filteredTasks.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+    useEffect(() => {
+        setPage(1)
+    }, [filter])
 
     const handleDragEnd = (event: DragEndEvent) => {
         if (event.canceled) return
@@ -57,23 +67,35 @@ export const Tasks = ({todolist}: Props) => {
 
         if (initialIndex === index) return
 
-        if (!filteredTasks) return
+        if (!visibleTasks.length || !data) return
 
-        const activeTask = filteredTasks[initialIndex]
+        const activeTask = visibleTasks[initialIndex]
 
         if (!activeTask) return
 
-        const newItems = [...filteredTasks]
-        const [movedItem] = newItems.splice(initialIndex, 1)
-        newItems.splice(index, 0, movedItem)
+        const newVisibleTasks = [...visibleTasks]
+        const [movedItem] = newVisibleTasks.splice(initialIndex, 1)
+        newVisibleTasks.splice(index, 0, movedItem)
 
-        const putAfterItemId = index > 0 ? newItems[index - 1].id : null
-
+        let putAfterItemId: string | null = null
+        if (index > 0) {
+            // Перемещение после предыдущей видимой таски
+            putAfterItemId = newVisibleTasks[index - 1].id
+        } else {
+            // Перемещение на первую позицию отфильтрованного списка
+            const firstVisibleTask = filteredTasks[0]
+            const firstVisibleIndex = allTasks.findIndex(
+                (task) => task.id === firstVisibleTask.id,
+            )
+            if (firstVisibleIndex > 0) {
+                // Перед первой видимой таской есть скрытые фильтром таски
+                putAfterItemId = allTasks[firstVisibleIndex - 1].id
+            }
+        }
         reorderTasks({
             todolistId: id,
             taskId: activeTask.id,
             putAfterItemId,
-            pageNumber: page
         })
     }
 
@@ -83,18 +105,17 @@ export const Tasks = ({todolist}: Props) => {
 
     return (
         <DragDropProvider onDragEnd={handleDragEnd}>
-            {filteredTasks && filteredTasks.length === 0 ? (
+            {filteredTasks.length === 0 ? (
                 <span className={styles.span}>Ваш список пуст</span>
             ) : (
                 <>
                     <List>
-                        {filteredTasks &&
-                            filteredTasks.map((task, index) => (
-                                <SortableTasks key={task.id} task={task} todolist={todolist} index={index}/>
-                            ))}
+                        {visibleTasks.map((task, index) => (
+                            <SortableTasks key={task.id} task={task} todolist={todolist} index={index}/>
+                        ))}
                     </List>
-                    {data && data.totalCount > PAGE_SIZE && (
-                        <TasksPagination totalCount={data?.totalCount || 0} page={page} setPage={setPage}/>
+                    {filteredTasks.length > PAGE_SIZE && (
+                        <TasksPagination totalCount={filteredTasks.length} page={page} setPage={setPage}/>
                     )}
                 </>
             )}

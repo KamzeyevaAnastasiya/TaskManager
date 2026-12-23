@@ -1,5 +1,5 @@
 import {baseApi} from '@/app/baseApi'
-import {PAGE_SIZE} from '@/common/constants'
+import {MAX_TASKS_PER_BOARD} from '@/common/constants'
 import {withZodCatch} from '@/common/utils/withZodCatch'
 import type {
     CreateTaskResponse,
@@ -21,7 +21,7 @@ export const tasksApi = baseApi.injectEndpoints({
                 query: ({todolistId, params}) => ({
                     method: 'GET',
                     url: `/boards/${todolistId}/tasks`,
-                    params: {...params, pageSize: PAGE_SIZE},
+                    params: {...params, pageSize: MAX_TASKS_PER_BOARD, pageNumber: 1},
                 }),
                 ...withZodCatch(getTasksResponseSchema),
                 transformResponse: (response: GetTasksResponse, _meta, {todolistId}) =>
@@ -110,7 +110,7 @@ export const tasksApi = baseApi.injectEndpoints({
             }),
             reorderTask: build.mutation<
                 void,
-                { todolistId: string; taskId: string; putAfterItemId: string | null; pageNumber: number }
+                { todolistId: string; taskId: string; putAfterItemId: string | null }
             >({
                 query: ({todolistId, taskId, putAfterItemId}) => ({
                     method: 'PUT',
@@ -118,7 +118,7 @@ export const tasksApi = baseApi.injectEndpoints({
                     body: {putAfterItemId},
                 }),
                 async onQueryStarted(
-                    {todolistId, taskId, putAfterItemId, pageNumber},
+                    {todolistId, taskId, putAfterItemId},
                     {dispatch, queryFulfilled},
                 ) {
 
@@ -127,7 +127,7 @@ export const tasksApi = baseApi.injectEndpoints({
                             'getTasks',
                             {
                                 todolistId,
-                                params: {pageNumber},
+                                params: {pageNumber: 1},
                             },
                             (state) => {
                                 const oldIndex = state.items.findIndex(
@@ -135,17 +135,15 @@ export const tasksApi = baseApi.injectEndpoints({
                                 )
                                 if (oldIndex === -1) return
                                 const [movedTask] = state.items.splice(oldIndex, 1)
-                                if (!putAfterItemId) {
+                                if (putAfterItemId === null) {
                                     state.items.unshift(movedTask)
                                     return
                                 }
                                 const afterIndex = state.items.findIndex(
                                     (task) => task.id === putAfterItemId,
                                 )
-                                if (afterIndex === -1) {
-                                    state.items.splice(oldIndex, 0, movedTask)
-                                    return
-                                }
+                                if (afterIndex === -1) return
+
                                 state.items.splice(afterIndex + 1, 0, movedTask)
                             },
                         ),
